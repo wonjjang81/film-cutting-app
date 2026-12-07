@@ -690,4 +690,19 @@ describe('library repository', () => {
     await expect(target.importDocument(raw)).resolves.toEqual({ document: expect.objectContaining({ jobs: [expect.objectContaining({ id: 'job-1' })] }), warnings: [] });
     await expect(target.importDocument('{not json')).rejects.toThrow('가져오지 못했습니다');
   });
+
+  it('links a project to a construction manager project one-to-one and keeps the link on resave', async () => {
+    const repository = createLibraryRepository(memoryAdapter());
+    const base = { jobIds: [], mergedJobIds: [], materialCostPerM: 1, constructionCostPerM2: 1, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' };
+    await repository.saveProjectBundle({ ...base, id: 'project-a', name: 'A', constructionManagerProjectId: 'cm-1' }, [], []);
+    await repository.saveProjectBundle({ ...base, id: 'project-b', name: 'B' }, [], []);
+    await repository.linkProjectToConstructionManager('project-b', 'cm-1', '2026-01-02T00:00:00.000Z');
+    let projects = (await repository.load()).document.projects ?? [];
+    expect(projects.find((item) => item.id === 'project-a')?.constructionManagerProjectId).toBeUndefined();
+    expect(projects.find((item) => item.id === 'project-b')?.constructionManagerProjectId).toBe('cm-1');
+    await repository.saveProjectBundle({ ...base, id: 'project-b', name: 'B', updatedAt: '2026-01-03T00:00:00.000Z' }, [], []);
+    projects = (await repository.load()).document.projects ?? [];
+    expect(projects.find((item) => item.id === 'project-b')?.constructionManagerProjectId).toBe('cm-1');
+    await expect(repository.linkProjectToConstructionManager('project-z', 'cm-1', '2026-01-02T00:00:00.000Z')).rejects.toThrow('찾을 수 없습니다');
+  });
 });

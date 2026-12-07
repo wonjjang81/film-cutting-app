@@ -1,6 +1,7 @@
 import { Redirect, Tabs, usePathname, type Href } from 'expo-router';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { useAuthSession } from '../../src/features/auth/AuthSession';
+import { ConstructionManagerProjectLink } from '../../src/features/integration/ConstructionManagerProjectLink';
 import {
   CircleHelp,
   Grid2X2,
@@ -33,6 +34,8 @@ export default function TabsLayout() {
     return <Redirect href={{ pathname: '/login', params: { returnTo: `${pathname}${search}` } } as Href} />;
   }
   return (
+    <>
+    <ConstructionManagerProjectLink trigger={pathname} />
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -110,5 +113,6 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    </>
   );
 }
