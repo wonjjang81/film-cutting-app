@@ -127,6 +127,8 @@ export default function FilmCutInputScreen() {
   const { jobId: routeJobId, projectId: routeProjectId, newProject: routeNewProject } = useLocalSearchParams<{ jobId?: string; projectId?: string; newProject?: string }>();
   const routedJobRef = useRef<string | null>(null);
   const routedProjectRef = useRef<string | null>(null);
+  // 목록에 없는 프로젝트로 이동했을 때 저장소를 한 번만 다시 읽기 위한 표시
+  const refreshedForProjectRef = useRef<string | null>(null);
   const { width } = useWindowDimensions();
   const libraryWide = width >= 1160;
   const [form, setForm] = useState<CuttingFormState>(initialForm);
@@ -778,7 +780,18 @@ export default function FilmCutInputScreen() {
       return;
     }
     const project = library.projects.find((item) => item.id === id);
-    if (!project) return;
+    if (!project) {
+      // 건설매니저 연결 창 등 다른 화면에서 방금 만든 프로젝트는 이 화면의 목록에 아직 없습니다.
+      // 한 번 다시 읽고, 그래도 없으면 멈추지 않도록 현재 입력으로 엽니다.
+      if (refreshedForProjectRef.current !== id) {
+        refreshedForProjectRef.current = id;
+        void refreshLibrary().catch((caught) => setError(messageOf(caught)));
+        return;
+      }
+      routedProjectRef.current = id;
+      setNotice('요청한 프로젝트를 찾을 수 없어 현재 입력을 열었습니다.');
+      return;
+    }
     routedProjectRef.current = id;
     restoreProject(project, library);
   }, [library, refreshLibrary, restoreProject, routeProjectId, hydratedDraftRoute, draftRoute]);
