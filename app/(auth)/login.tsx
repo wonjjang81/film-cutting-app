@@ -4,7 +4,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthSession } from '../../src/features/auth/AuthSession';
 import { DEFAULT_AFTER_LOGIN, sanitizeReturnTo } from '../../src/features/auth/returnTo';
-import { CONSTRUCTION_MANAGER_CONTEXT_KEY, parseConstructionManagerContext } from '../../src/features/integration/constructionManager';
+import { CONSTRUCTION_MANAGER_CONTEXT_KEY, CONSTRUCTION_MANAGER_LINK_PENDING_KEY, parseConstructionManagerContext } from '../../src/features/integration/constructionManager';
 
 // A static web build cannot provide a trustworthy authentication boundary.
 export default function LoginScreen() {
@@ -15,7 +15,7 @@ export default function LoginScreen() {
   useEffect(() => {
     const context = parseConstructionManagerContext({ canonicalProjectId: params.cmProjectId, projectName: params.cmProjectName, externalEntityId: params.cmExternalEntityId });
     if (!context) { setContextStored(true); return; }
-    void AsyncStorage.setItem(CONSTRUCTION_MANAGER_CONTEXT_KEY, JSON.stringify(context)).finally(() => setContextStored(true));
+    void AsyncStorage.multiSet([[CONSTRUCTION_MANAGER_CONTEXT_KEY, JSON.stringify(context)], [CONSTRUCTION_MANAGER_LINK_PENDING_KEY, context.canonicalProjectId]]).finally(() => setContextStored(true));
   }, [params.cmExternalEntityId, params.cmProjectId, params.cmProjectName]);
   if (auth.state === 'authenticated' && contextStored) return <Redirect href={returnTo as Href} />;
   if (auth.state === 'loading') return <View style={styles.page}><Text style={styles.title}>로그인 확인 중…</Text></View>;

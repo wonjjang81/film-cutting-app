@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFilmEstimateSubmission, parseConstructionManagerContext, buildFilmBreakdown } from './constructionManager';
+import { buildFilmEstimateSubmission, parseConstructionManagerContext, buildFilmBreakdown, resolveConstructionManagerProject, uniqueProjectName } from './constructionManager';
 
 describe('construction manager film integration', () => {
   it('builds film-estimate/v1 from a normalized launch context', () => {
@@ -31,5 +31,26 @@ describe('자동 견적서 세부내역', () => {
 
   it('keeps the old two rows when quantities are not given', () => {
     expect(buildFilmBreakdown({ materialCost: 1, constructionCost: 2, discount: 0 })).toEqual([{ name: '필름 원단', amount: 1 }, { name: '필름 시공', amount: 2 }]);
+  });
+});
+
+describe('construction manager project link', () => {
+  const context = { canonicalProjectId: 'cm-1', projectName: '래미안 101동' };
+  const p = (id: string, name: string, updatedAt: string, cm?: string) => ({ id, name, updatedAt, ...(cm ? { constructionManagerProjectId: cm } : {}) });
+  it('returns the linked project', () => {
+    expect(resolveConstructionManagerProject([p('a', '래미안 101동', '2026-01-01'), p('b', '다른', '2026-01-02', 'cm-1')], context)).toMatchObject({ kind: 'linked', project: { id: 'b' } });
+  });
+  it('suggests an unlinked same-name project and lists candidates newest first', () => {
+    const result = resolveConstructionManagerProject([p('a', '래미안  101동 ', '2026-01-01'), p('b', 'X', '2026-02-01'), p('c', '래미안 101동', '2026-03-01', 'cm-9')], context);
+    expect(result.kind).toBe('unlinked');
+    if (result.kind === 'unlinked') {
+      expect(result.suggested?.id).toBe('a');
+      expect(result.candidates.map((item) => item.id)).toEqual(['c', 'b', 'a']);
+    }
+  });
+  it('makes a unique name for a new project', () => {
+    expect(uniqueProjectName('현장', ['다른'])).toBe('현장');
+    expect(uniqueProjectName('현장', ['현장', '현장 (2)'])).toBe('현장 (3)');
+    expect(uniqueProjectName(' ', [])).toBe('건설매니저 프로젝트');
   });
 });

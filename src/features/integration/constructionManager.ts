@@ -1,4 +1,6 @@
 export const CONSTRUCTION_MANAGER_CONTEXT_KEY = 'film-construction-manager-context-v1';
+/** 건설매니저에서 막 열렸을 때만 프로젝트 연결을 확인하도록 남기는 표시 (건설매니저 프로젝트 ID). */
+export const CONSTRUCTION_MANAGER_LINK_PENDING_KEY = 'film-construction-manager-link-pending-v1';
 
 export type ConstructionManagerContext = { canonicalProjectId: string; projectName: string; externalEntityId?: string };
 
@@ -48,4 +50,32 @@ export function buildFilmEstimateSubmission(input: FilmCosts & { context: Constr
     summary: { materialCost: input.materialCost, laborCost: input.constructionCost, otherCost, discount: input.discount, tax: 0, total: input.total },
     breakdown: buildFilmBreakdown(input),
   };
+}
+
+type LinkableProject = { id: string; name: string; updatedAt: string; constructionManagerProjectId?: string };
+
+export type ConstructionManagerProjectMatch<T extends LinkableProject> =
+  | { kind: 'linked'; project: T }
+  | { kind: 'unlinked'; suggested?: T; candidates: T[] };
+
+/** 건설매니저에서 연 프로젝트에 연결된 필름 프로젝트를 찾습니다. 없으면 같은 이름의 프로젝트를 추천합니다. */
+export function resolveConstructionManagerProject<T extends LinkableProject>(projects: readonly T[], context: ConstructionManagerContext): ConstructionManagerProjectMatch<T> {
+  const linked = projects.find((project) => project.constructionManagerProjectId === context.canonicalProjectId);
+  if (linked) return { kind: 'linked', project: linked };
+  const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ko-KR');
+  const wanted = normalize(context.projectName);
+  const candidates = [...projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const suggested = wanted ? candidates.find((project) => !project.constructionManagerProjectId && normalize(project.name) === wanted) : undefined;
+  return { kind: 'unlinked', ...(suggested ? { suggested } : {}), candidates };
+}
+
+/** 새 필름 프로젝트 이름: 건설매니저 현장명을 쓰고, 이미 있으면 (2), (3)… 을 붙입니다. */
+export function uniqueProjectName(base: string, existingNames: readonly string[]): string {
+  const name = base.trim() || '건설매니저 프로젝트';
+  const taken = new Set(existingNames.map((value) => value.trim().toLocaleLowerCase('ko-KR')));
+  if (!taken.has(name.toLocaleLowerCase('ko-KR'))) return name;
+  for (let index = 2; ; index += 1) {
+    const candidate = `${name} (${index})`;
+    if (!taken.has(candidate.toLocaleLowerCase('ko-KR'))) return candidate;
+  }
 }

@@ -153,6 +153,8 @@ export type SavedProject = {
   updatedAt: string;
   /** User-adjusted physical roll layouts, restored only when source geometry still matches. */
   manualLayouts?: SavedManualMergedLayout[];
+  /** 건설매니저 프로젝트 ID. 건설매니저에서 열었을 때 이 필름 프로젝트로 연결합니다. */
+  constructionManagerProjectId?: string;
 };
 
 export type SavedManualMergedLayout = {

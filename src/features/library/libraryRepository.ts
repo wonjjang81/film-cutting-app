@@ -51,6 +51,8 @@ export type LibraryRepository = {
   /** Persists adjusted layouts without replacing the project's cutting jobs. */
   saveProjectManualLayouts(projectId: string, layouts: readonly SavedManualMergedLayout[], updatedAt: string, cutSettings?: ProjectCutSettings): Promise<void>;
   renameProject(id: string, name: string, updatedAt: string): Promise<void>;
+  /** 필름 프로젝트를 건설매니저 프로젝트에 연결합니다. 같은 건설매니저 프로젝트의 이전 연결은 해제됩니다. */
+  linkProjectToConstructionManager(id: string, constructionManagerProjectId: string, updatedAt: string): Promise<void>;
   deleteProject(id: string): Promise<void>;
   renameJob(id: string, name: string, updatedAt: string): Promise<void>;
   deleteJob(id: string): Promise<void>;
@@ -399,7 +401,12 @@ function validateProject(value: unknown): SavedProject | undefined {
     updatedAt,
     ...(manualLayouts === undefined ? {} : { manualLayouts }),
     ...(cutSettings ? { cutSettings } : {}),
+    ...(validConstructionManagerProjectId(value.constructionManagerProjectId) ? { constructionManagerProjectId: value.constructionManagerProjectId.trim() } : {}),
   };
+}
+
+function validConstructionManagerProjectId(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 200;
 }
 
 function validateManualLayouts(value: unknown): SavedManualMergedLayout[] | undefined {
@@ -801,9 +808,13 @@ export function createLibraryRepository(adapter: KeyValueAdapter): LibraryReposi
       }
       await mutate((document) => {
         const previous = (document.projects ?? []).find((item) => item.id === validProject.id);
-        const projectToSave = validProject.manualLayouts === undefined && previous?.manualLayouts !== undefined
+        const withLayouts = validProject.manualLayouts === undefined && previous?.manualLayouts !== undefined
           ? { ...validProject, manualLayouts: clone(previous.manualLayouts) }
           : validProject;
+        // 재단 결과를 다시 저장해도 건설매니저 연결은 유지합니다.
+        const projectToSave = withLayouts.constructionManagerProjectId === undefined && previous?.constructionManagerProjectId
+          ? { ...withLayouts, constructionManagerProjectId: previous.constructionManagerProjectId }
+          : withLayouts;
         const previousJobsById = new Map(document.jobs.map((job) => [job.id, job]));
         const previousMergedJobsById = new Map(document.mergedJobs.map((job) => [job.id, job]));
         const jobsToSave = validJobs.map((job) => preserveCuttingCompletion(previousJobsById.get(job.id), job));
@@ -844,6 +855,25 @@ export function createLibraryRepository(adapter: KeyValueAdapter): LibraryReposi
         document.projects = orderProjects((document.projects ?? []).map((project) => project.id === id
           ? { ...project, name: name.trim(), updatedAt: normalizedUpdatedAt }
           : clone(project)));
+      });
+    },
+
+    async linkProjectToConstructionManager(id, constructionManagerProjectId, updatedAt): Promise<void> {
+      assertId(id);
+      if (!validConstructionManagerProjectId(constructionManagerProjectId)) throw new Error('건설매니저 프로젝트 ID가 올바르지 않습니다.');
+      const cmId = constructionManagerProjectId.trim();
+      const normalizedUpdatedAt = normalizeTimestamp(updatedAt);
+      if (normalizedUpdatedAt === undefined) throw new Error('Project updatedAt must be an ISO timestamp.');
+      await mutate((document) => {
+        if (!(document.projects ?? []).some((project) => project.id === id)) throw new Error('연결할 필름 프로젝트를 찾을 수 없습니다.');
+        document.projects = orderProjects((document.projects ?? []).map((project) => {
+          if (project.id === id) return { ...clone(project), constructionManagerProjectId: cmId, updatedAt: normalizedUpdatedAt };
+          if (project.constructionManagerProjectId === cmId) {
+            const { constructionManagerProjectId: _unlinked, ...rest } = clone(project);
+            return rest;
+          }
+          return clone(project);
+        }));
       });
     },
 
