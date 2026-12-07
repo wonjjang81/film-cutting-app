@@ -51,6 +51,19 @@ describe('construction diagram state boundary', () => {
     expect(parseCabinetState({ ...doc, parts: [cabinet, cabinet] })).toBeNull();
     expect(parseCabinetState({ ...doc, parts: [{ ...cabinet, qty: NaN }] })).toBeNull();
   });
+  it('accepts per-unit illustration surfaces for doors, sashes and furniture', () => {
+    const suffixes = ['MT', 'ML', 'MR', 'TOP', 'SL', 'SR', 'BASE'];
+    const door = { id: 'T01', section: 'bathdoor', kind: 'single', name: '화장실문/문틀1 문짝', width: 0, height: 0, qty: 1, a: 0, b: 0, allowance: 0, sites: 1 };
+    const units = Array.from({ length: 12 }, (_, i) => ({ ...door, id: `T${String(i + 1).padStart(2, '0')}` }));
+    const surfaces = units.flatMap(unit => suffixes.map(k => ({ ...door, id: `${unit.id}-${k}`, kind: 'surface', owner: unit.id, name: `${unit.id} ${k}` })));
+    const doc = { version: 4, parts: units, surfaces, view: 'bathdoor', next: { bathdoor: 13 }, selected: null, screen: 'diagram', query: '', queue: [], seeded: ['bathdoor'] };
+    expect(surfaces.length).toBe(84);
+    expect(parseCabinetState(doc)).not.toBeNull();
+    for (const k of suffixes) expect(parseDiagramSelection({ id: `T01-${k}`, shapeKey: `cabinet:T01-${k}`, part: '화장실문/문틀', name: '문틀', quantity: 1 })).not.toBeNull();
+    expect(parseDiagramSelection({ id: 'S01-ML', shapeKey: 'cabinet:S01-ML', part: '샷시 (내부)', name: '좌 문선', quantity: 1 })).not.toBeNull();
+    expect(parseDiagramSelection({ id: 'W01-BASE', shapeKey: 'cabinet:W01-BASE', part: '붙박이장', name: '걸레받이', quantity: 1 })).not.toBeNull();
+    expect(parseCabinetState({ ...doc, surfaces: Array.from({ length: 201 }, (_, i) => ({ ...door, id: `T${String(i + 1).padStart(2, '0')}-SL`, kind: 'surface' })) })).toBeNull();
+  });
   it('round-trips expanded grids and new board roles', () => { expect(parseDiagramState(state())).toEqual(state()); });
   it('accepts fine grids and front panels without changing legacy preset dimensions', () => {
     const legacyPreset = { id: 'P1', part: 'upper', name: '기존', shapes: [{ id: 7, role: 'side', name: '옆판', cells: [0,24] }] };
