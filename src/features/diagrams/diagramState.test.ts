@@ -51,6 +51,13 @@ describe('construction diagram state boundary', () => {
     expect(parseCabinetState({ ...doc, parts: [cabinet, cabinet] })).toBeNull();
     expect(parseCabinetState({ ...doc, parts: [{ ...cabinet, qty: NaN }] })).toBeNull();
   });
+  it('accepts lower drawer cabinets with 1-3 drawers only', () => {
+    const drawer = { id: 'L01', section: 'lower', kind: 'drawer', drawers: 3, name: '하부장', width: 0, height: 0, qty: 3, a: 0, b: 0, allowance: 0, sites: 1 };
+    const doc = { version: 4, parts: [drawer], surfaces: [], view: 'lower', next: { lower: 2 }, selected: null, screen: 'diagram', query: '', queue: [] };
+    expect(parseCabinetState(doc)).not.toBeNull();
+    expect(parseCabinetState({ ...doc, parts: [{ ...drawer, drawers: 4 }] })).toBeNull();
+    expect(parseCabinetState({ ...doc, parts: [{ ...drawer, kind: 'single' }] })).toBeNull();
+  });
   it('accepts per-unit illustration surfaces for doors, sashes and furniture', () => {
     const suffixes = ['MT', 'ML', 'MR', 'TOP', 'SL', 'SR', 'BASE'];
     const door = { id: 'T01', section: 'bathdoor', kind: 'single', name: '화장실문/문틀1 문짝', width: 0, height: 0, qty: 1, a: 0, b: 0, allowance: 0, sites: 1 };

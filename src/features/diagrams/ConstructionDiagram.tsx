@@ -9,9 +9,15 @@ import { DIAGRAM_PARTS, diagramStorageKey, parseDiagramSelection, parseDiagramSt
 const queues = new Map<string, Promise<void>>();
 
 /** Sandboxed, network-disabled canvas. Only this host can read/write local state. */
-export function ConstructionDiagram({ mode, onSelect, onPartChange, illustrationFocusRequest = 0, onIllustrationCenter }: { mode: 'picker' | 'editor' | 'cabinet'; onSelect?(selection: DiagramSelection): void; onPartChange?(part: string): void; illustrationFocusRequest?: number; onIllustrationCenter?(centerY: number): void }) {
+/**
+ * scope: 일러스트를 따로 저장할 단위(도면 입력 대상 소그룹 ID). 처음 여는 소그룹은 지금 보이는 일러스트를 복사해 시작합니다.
+ * viewKey: 화면이 보여 줄 부위(DIAGRAM_PARTS 키). 저장본의 부위보다 우선해 부위가 왔다 갔다 하지 않게 합니다.
+ */
+export function ConstructionDiagram({ mode, onSelect, onPartChange, illustrationFocusRequest = 0, onIllustrationCenter, scope, viewKey }: { mode: 'picker' | 'editor' | 'cabinet'; onSelect?(selection: DiagramSelection): void; onPartChange?(part: string): void; illustrationFocusRequest?: number; onIllustrationCenter?(centerY: number): void; scope?: string; viewKey?: string }) {
   const auth = useAuthSession();
-  const key = diagramStorageKey(auth.user?.id ?? 'local') + (mode === 'cabinet' ? ':cabinets' : '');
+  const baseKey = diagramStorageKey(auth.user?.id ?? 'local') + (mode === 'cabinet' ? ':cabinets' : '');
+  const key = mode === 'cabinet' && scope ? `${baseKey}:subgroup:${scope}` : baseKey;
+  const viewKeyRef = useRef(viewKey); viewKeyRef.current = viewKey;
   const validate = mode === 'cabinet' ? parseCabinetState : parseDiagramState;
   const frame = useRef<HTMLIFrameElement>(null);
   const callback = useRef(onSelect); callback.current = onSelect;
@@ -29,8 +35,15 @@ export function ConstructionDiagram({ mode, onSelect, onPartChange, illustration
       try {
         await queues.get(key);
         const raw = await AsyncStorage.getItem(key);
-        const parsed = raw ? validate(JSON.parse(raw)) : null;
+        let parsed = raw ? validate(JSON.parse(raw)) : null;
         if (raw && !parsed) throw new Error('도면 저장 데이터가 손상되었습니다. 원본은 보존했습니다.');
+        if (!raw && key !== baseKey) {
+          // 소그룹 일러스트가 아직 없으면 지금 보이던 일러스트(없으면 기본 저장본)를 복사해 시작합니다.
+          const seed = current.current ?? await AsyncStorage.getItem(baseKey).then(value => value ? validate(JSON.parse(value)) : null).catch(() => null);
+          parsed = seed ? validate(JSON.parse(JSON.stringify(seed))) : null;
+          if (parsed) await AsyncStorage.setItem(key, JSON.stringify(parsed));
+        }
+        if (mode === 'cabinet' && parsed && 'view' in parsed && viewKeyRef.current && Object.hasOwn(DIAGRAM_PARTS, viewKeyRef.current)) parsed = { ...parsed, view: viewKeyRef.current };
         if (mode === 'cabinet') {
           const gridKey = diagramStorageKey(auth.user?.id ?? 'local');
           await queues.get(gridKey);
@@ -46,7 +59,7 @@ export function ConstructionDiagram({ mode, onSelect, onPartChange, illustration
       } catch (e) { if (active) { setReady(false); setError(e instanceof Error ? e.message : '도면 데이터를 읽지 못했습니다.'); } }
     })();
     return () => { active = false; };
-  }, [key, validate, mode, auth.user?.id]);
+  }, [key, baseKey, validate, mode, auth.user?.id]);
   useFocusEffect(load);
   useEffect(() => {
     if (ready && illustrationFocusRequest > 0) frame.current?.contentWindow?.postMessage({ type: 'diagram-focus-illustration' }, '*');
