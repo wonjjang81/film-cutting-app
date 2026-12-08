@@ -41,6 +41,17 @@ describe('construction diagram state boundary', () => {
     expect(parseDiagramSelection({ id: 'R01-BASE', shapeKey: 'cabinet:R01-BASE', part: '냉장고장', name: '밑판' })).not.toBeNull();
     expect(parseDiagramSelection({ id: 'R01', shapeKey: 'cabinet:R01', part: '싱크대 상부장', name: 'wrong' })).toBeNull();
   });
+  it('accepts selections from built-in style presets', () => {
+    expect(parseDiagramSelection({ id: 'S1-G06', shapeKey: 'preset:S1:6', part: '화장대', name: '하부 공간 뒷판(2쪽)', quantity: 2 })).not.toBeNull();
+    expect(parseDiagramSelection({ id: 'S2-G04', shapeKey: 'preset:S2:4', part: '드레스룸', name: '왼쪽 문짝', quantity: 1 })).not.toBeNull();
+    expect(parseDiagramSelection({ id: 'S1-G07', shapeKey: 'preset:S1:6', part: '화장대', name: 'x' })).toBeNull();
+  });
+  it('keeps a valid per-style door count only', () => {
+    const doc = { version: 4, parts: [], surfaces: [], view: 'shoe', next: { shoe: 1 }, selected: null, screen: 'diagram', query: '', queue: [] };
+    expect(parseCabinetState({ ...doc, presetDoors: { S5: 4 } })).toMatchObject({ presetDoors: { S5: 4 } });
+    expect(parseCabinetState({ ...doc, presetDoors: { S5: 0 } })).toBeNull();
+    expect(parseCabinetState({ ...doc, presetDoors: { bad: 2 } })).toBeNull();
+  });
   it('validates cabinet save state and prevents duplicated IDs', () => {
     const cabinet = { id: 'U01', section: 'upper', kind: 'double', name: '상부장', width: 0, height: 0, qty: 2, a: 0, b: 0, allowance: 0, sites: 1 };
     const doc = { version: 4, parts: [cabinet], surfaces: [], view: 'upper', next: { upper: 2 }, selected: null, screen: 'diagram', query: '', queue: [] };
