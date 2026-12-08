@@ -2,6 +2,7 @@ import { Redirect, Tabs, usePathname, type Href } from 'expo-router';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { useAuthSession } from '../../src/features/auth/AuthSession';
 import { ConstructionManagerProjectLink } from '../../src/features/integration/ConstructionManagerProjectLink';
+import { ScreenMagnifier } from '../../src/features/accessibility/ScreenMagnifier';
 import {
   CircleHelp,
   Grid2X2,
@@ -36,6 +37,7 @@ export default function TabsLayout() {
   return (
     <>
     <ConstructionManagerProjectLink trigger={pathname} />
+    <ScreenMagnifier />
     <Tabs
       screenOptions={{
         headerShown: false,
