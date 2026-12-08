@@ -2,7 +2,7 @@ import { projectCutSettings, projectSubgroupKey } from '../../src/features/libra
 import { DEFAULT_MATERIAL_COST_PER_M } from '../../src/features/estimate/calculateEstimate';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConstructionDiagram } from '../../src/features/diagrams/ConstructionDiagram';
-import type { DiagramSelection } from '../../src/features/diagrams/diagramState';
+import { DIAGRAM_PARTS, type DiagramSelection } from '../../src/features/diagrams/diagramState';
 import { diagramInputTarget, nextDiagramSubgroupName } from '../../src/features/diagrams/diagramInput';
 import { deleteSubgroupDraft } from '../../src/features/library/deleteSubgroup';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -454,6 +454,10 @@ export default function FilmCutInputScreen() {
     setNotice(`도면 ${selection.id}를 소그룹에 연결했습니다. 실제 폭·길이를 아래에서 입력해 주세요.`);
     showSubgroupInputs();
   };
+  // 도면 입력 대상 소그룹마다 일러스트를 따로 저장합니다.
+  const diagramScopeCandidate = diagramTargets[`${activeGroupId}:${diagramPart}`];
+  const diagramScope = groups.find(g => g.id === activeGroupId)?.subgroups.some(s => s.id === diagramScopeCandidate && s.installationPart === diagramPart) ? diagramScopeCandidate : undefined;
+  const diagramViewKey = (Object.keys(DIAGRAM_PARTS) as Array<keyof typeof DIAGRAM_PARTS>).find(key => DIAGRAM_PARTS[key] === diagramPart);
   const addDiagramPartSubgroup = () => {
     const group = groups.find(g => g.id === activeGroupId);
     if (!group) return;
@@ -1381,8 +1385,8 @@ export default function FilmCutInputScreen() {
           <PanelHeading step="01" title="생산 조건" subtitle="모든 치수 단위는 mm입니다." />
           <View style={styles.projectContext}><Text style={styles.projectContextLabel}>현재 프로젝트</Text><Text style={styles.projectContextName}>{projectName}</Text><Text style={styles.projectContextHint}>프로젝트 생성과 이름 변경은 프로젝트 탭에서 진행합니다.</Text></View>
           <GroupInputPanel groups={groups} activeGroupId={activeGroupId} onSelect={selectGroup} onAdd={addGroup} onRenameId={renameGroupDisplayId} onDelete={deleteGroup} onPatternFixedChange={updateGroupPatternFixed} onGroupBrandChange={(id, brand) => updateGroupIdentityFor(id, { brand })} onGroupProductNumberChange={(id, productNumber) => updateGroupIdentityFor(id, { productNumber })} />
-<View style={{ marginTop: 14 }}><Text style={styles.projectContextLabel}>도면 입력 대상 소그룹</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>{groups.find(g => g.id === activeGroupId)?.subgroups.filter(s => s.installationPart === diagramPart).map(s => <TouchableOpacity key={s.id} accessibilityRole="button" accessibilityLabel={`도면 입력 대상 ${s.name}`} accessibilityState={{ selected: diagramTargets[`${activeGroupId}:${diagramPart}`] === s.id }} onPress={() => setDiagramTargets(current => ({ ...current, [`${activeGroupId}:${diagramPart}`]: s.id }))} style={[styles.secondaryButton, diagramTargets[`${activeGroupId}:${diagramPart}`] === s.id && { borderColor: '#0f766e', backgroundColor: '#ccfbf1' }]}><Text style={styles.secondaryButtonText}>{s.name}</Text></TouchableOpacity>)}<TouchableOpacity accessibilityRole="button" accessibilityLabel="시공부위 소그룹 추가" onPress={addDiagramPartSubgroup} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>＋ 시공부위 추가</Text></TouchableOpacity></View><Text style={styles.projectContextHint}>선택 부위: {diagramPart} · 다른 위치는 소그룹을 추가한 뒤 선택해 입력하세요.</Text></View>
-<View ref={illustrationAnchor} collapsable={false}><ConstructionDiagram mode="cabinet" onSelect={selectDiagramShape} onPartChange={setDiagramPart} illustrationFocusRequest={illustrationFocusRequest} onIllustrationCenter={centerIllustration} /></View>
+<View style={{ marginTop: 14 }}><Text style={styles.projectContextLabel}>도면 입력 대상 소그룹</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>{groups.find(g => g.id === activeGroupId)?.subgroups.filter(s => s.installationPart === diagramPart).map(s => <TouchableOpacity key={s.id} accessibilityRole="button" accessibilityLabel={`도면 입력 대상 ${s.name}`} accessibilityState={{ selected: diagramTargets[`${activeGroupId}:${diagramPart}`] === s.id }} onPress={() => setDiagramTargets(current => ({ ...current, [`${activeGroupId}:${diagramPart}`]: s.id }))} style={[styles.secondaryButton, diagramTargets[`${activeGroupId}:${diagramPart}`] === s.id && { borderColor: '#0f766e', backgroundColor: '#ccfbf1' }]}><Text style={styles.secondaryButtonText}>{s.name}</Text></TouchableOpacity>)}<TouchableOpacity accessibilityRole="button" accessibilityLabel="시공부위 소그룹 추가" onPress={addDiagramPartSubgroup} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>＋ 시공부위 추가</Text></TouchableOpacity></View><Text style={styles.projectContextHint}>선택 부위: {diagramPart} · 다른 위치는 소그룹을 추가한 뒤 선택해 입력하세요. 일러스트는 선택한 소그룹별로 따로 저장됩니다{diagramScope ? '' : ' (소그룹을 고르면 그 소그룹 전용 일러스트로 바뀝니다)'}.</Text></View>
+<View ref={illustrationAnchor} collapsable={false}><ConstructionDiagram mode="cabinet" scope={diagramScope} viewKey={diagramViewKey} onSelect={selectDiagramShape} onPartChange={setDiagramPart} illustrationFocusRequest={illustrationFocusRequest} onIllustrationCenter={centerIllustration} /></View>
 <View ref={subgroupAnchor} collapsable={false}><PieceInputPanel cutGroupingActive={placementPreference.priority === 'subgroup' && !materialOptimization(placementPreference, 'subgroup').enabled} onChangeCutGroup={(groupId, subgroupId, order) => {
   if (busy) return;
   setGroups(current => current.map(group => group.id === groupId ? { ...group, subgroups: group.subgroups.map(subgroup => subgroup.id === subgroupId ? { ...subgroup, cutGroupOrder: order } : subgroup) } : group));

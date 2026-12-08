@@ -66,7 +66,8 @@ export function parseCabinetState(v: unknown): CabinetState | null {
   if (!object(v) || v.version !== 4 || !part(v.view) || !Array.isArray(v.parts) || !Array.isArray(v.surfaces) || v.parts.length > 30 || v.surfaces.length > 200 || !object(v.next) || JSON.stringify(v).length > 250000) return null;
   const ids = new Set<string>();
   for (const p of [...v.parts, ...v.surfaces]) {
-    if (!object(p) || typeof p.id !== 'string' || !/^[A-Z][A-Z0-9-]{1,39}$/.test(p.id) || ids.has(p.id) || !part(p.section) || typeof p.name !== 'string' || p.name.length > 120 || !['double', 'single', 'hood', 'empty', 'surface'].includes(String(p.kind))) return null;
+    if (!object(p) || typeof p.id !== 'string' || !/^[A-Z][A-Z0-9-]{1,39}$/.test(p.id) || ids.has(p.id) || !part(p.section) || typeof p.name !== 'string' || p.name.length > 120 || !['double', 'single', 'hood', 'empty', 'drawer', 'surface'].includes(String(p.kind))) return null;
+    if (p.drawers !== undefined && (p.kind !== 'drawer' || ![1, 2, 3].includes(Number(p.drawers)))) return null;
     if (p.id[0] !== CABINET_PREFIXES[p.section as keyof typeof CABINET_PREFIXES]) return null;
     if (!['width', 'height', 'qty', 'a', 'b', 'allowance', 'sites'].every(k => typeof p[k] === 'number' && Number.isFinite(p[k]) && Number(p[k]) >= 0)) return null;
     if (p.hoodDoorKind !== undefined && !['double','single'].includes(String(p.hoodDoorKind))) return null;
