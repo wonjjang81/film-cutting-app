@@ -48,9 +48,11 @@ describe('construction diagram state boundary', () => {
   });
   it('keeps a valid per-style door count only', () => {
     const doc = { version: 4, parts: [], surfaces: [], view: 'shoe', next: { shoe: 1 }, selected: null, screen: 'diagram', query: '', queue: [] };
-    expect(parseCabinetState({ ...doc, presetDoors: { S5: 4 } })).toMatchObject({ presetDoors: { S5: 4 } });
-    expect(parseCabinetState({ ...doc, presetDoors: { S5: 0 } })).toBeNull();
-    expect(parseCabinetState({ ...doc, presetDoors: { bad: 2 } })).toBeNull();
+    const bays = [{ kind: 'single', w: 7 }, { kind: 'drawer3', w: 7 }];
+    expect(parseCabinetState({ ...doc, presetLayouts: { S5: bays } })).toMatchObject({ presetLayouts: { S5: bays } });
+    expect(parseCabinetState({ ...doc, presetLayouts: { S5: [] } })).toBeNull();
+    expect(parseCabinetState({ ...doc, presetLayouts: { S5: [{ kind: 'rocket', w: 7 }] } })).toBeNull();
+    expect(parseCabinetState({ ...doc, presetLayouts: { P1: bays } })).toBeNull();
   });
   it('validates cabinet save state and prevents duplicated IDs', () => {
     const cabinet = { id: 'U01', section: 'upper', kind: 'double', name: '상부장', width: 0, height: 0, qty: 2, a: 0, b: 0, allowance: 0, sites: 1 };

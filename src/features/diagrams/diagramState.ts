@@ -74,6 +74,6 @@ export function parseCabinetState(v: unknown): CabinetState | null {
     ids.add(p.id);
   }
   if (!Object.entries(v.next).every(([p, n]) => part(p) && Number.isSafeInteger(n) && Number(n) > 0)) return null;
-  if (v.presetDoors !== undefined && (!object(v.presetDoors) || Object.keys(v.presetDoors).length > 20 || !Object.entries(v.presetDoors).every(([id, n]) => /^[PS][1-9]\d*$/.test(id) && Number.isInteger(n) && Number(n) >= 1 && Number(n) <= 12))) return null;
+  if (v.presetLayouts !== undefined && (!object(v.presetLayouts) || Object.keys(v.presetLayouts).length > 20 || !Object.entries(v.presetLayouts).every(([id, bays]) => /^S[1-9]\d*$/.test(id) && Array.isArray(bays) && bays.length >= 1 && bays.length <= 10 && bays.every(b => object(b) && typeof b.kind === 'string' && /^(single|double|drawer[1-3]|knee|empty)$/.test(b.kind) && Number.isInteger(b.w) && (b.w as number) >= 1 && (b.w as number) <= 60)))) return null;
   return JSON.parse(JSON.stringify({ ...v, screen: 'diagram', query: '', queue: [] })) as CabinetState;
 }
