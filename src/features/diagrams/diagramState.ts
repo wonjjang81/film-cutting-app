@@ -42,7 +42,7 @@ export function parseDiagramState(value: unknown): DiagramState | null {
 export function parseDiagramSelection(v: unknown): DiagramSelection | null {
   if (object(v) && v.quantity !== undefined && (!Number.isSafeInteger(v.quantity) || Number(v.quantity) < 1 || Number(v.quantity) > 32768 * 99)) return null;
   if (object(v) && typeof v.shapeKey === 'string' && v.shapeKey.startsWith('cabinet:') && v.quantity !== undefined && v.quantity !== 1 && v.quantity !== 2) return null;
-  if (object(v) && typeof v.shapeKey === 'string' && /^preset:P[1-9]\d*:[1-9]\d*$/.test(v.shapeKey) && text(v.name) && typeof v.part === 'string' && INSTALLATION_LABOR_REFERENCES.some(p => p.name === v.part)) {
+  if (object(v) && typeof v.shapeKey === 'string' && /^preset:[PS][1-9]\d*:[1-9]\d*$/.test(v.shapeKey) && text(v.name) && typeof v.part === 'string' && INSTALLATION_LABOR_REFERENCES.some(p => p.name === v.part)) {
     const [, preset, id] = v.shapeKey.split(':');
     if (v.id === `${preset}-G${String(Number(id)).padStart(2, '0')}`) return v as DiagramSelection;
   }
@@ -75,5 +75,6 @@ export function parseCabinetState(v: unknown): CabinetState | null {
     ids.add(p.id);
   }
   if (!Object.entries(v.next).every(([p, n]) => part(p) && Number.isSafeInteger(n) && Number(n) > 0)) return null;
+  if (v.presetLayouts !== undefined && (!object(v.presetLayouts) || Object.keys(v.presetLayouts).length > 20 || !Object.entries(v.presetLayouts).every(([id, bays]) => /^S[1-9]\d*$/.test(id) && Array.isArray(bays) && bays.length >= 1 && bays.length <= 10 && bays.every(b => object(b) && typeof b.kind === 'string' && /^(single|double|drawer[1-3]|knee|empty)$/.test(b.kind) && Number.isInteger(b.w) && (b.w as number) >= 1 && (b.w as number) <= 60)))) return null;
   return JSON.parse(JSON.stringify({ ...v, screen: 'diagram', query: '', queue: [] })) as CabinetState;
 }
