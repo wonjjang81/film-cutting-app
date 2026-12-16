@@ -3,7 +3,7 @@ import { StyleSheet, Switch, TouchableOpacity, Text, TextInput, View } from 'rea
 import type { InstallationLaborLine } from './repriceInstallationLabor';
 import { EMPTY_WORKLOAD, type InstallationWorkload } from './installationWorkload';
 
-import { referenceParts, shapeFactors, isLinearReference, preparationRates, type PreparationDifficulty, referenceWork, quickReferenceParts, filmLossFactors, type ReferencePart, type FilmPattern } from './referenceEstimate';
+import { referenceParts, shapeFactors, isLinearReference, isKitchenPartName, isKitchenReference, kitchenLayoutFactors, preparationRates, type KitchenLayout, type PreparationDifficulty, referenceWork, quickReferenceParts, filmLossFactors, type ReferencePart, type FilmPattern } from './referenceEstimate';
 
 function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress(): void }) {
   return <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
@@ -28,13 +28,23 @@ export function InstallationWorkloadFields({ line, value = EMPTY_WORKLOAD, onCha
   const part = value.enabled ? value.referencePart : undefined;
   const quick = quickReferenceParts.some(option => option === part);
   const factor = shapeFactors[value.shape ?? '평판'];
-  const base = part && quick ? referenceWork(part, 1).units * LABOR_COST_PER_UNIT : 0;
+  const kitchen = isKitchenReference(part) || (!value.enabled && isKitchenPartName(line.part));
+  const layout = kitchen ? kitchenLayoutFactors[value.kitchenLayout ?? '일자'] : 1;
+  const base = part && quick ? referenceWork(part, 1).units * LABOR_COST_PER_UNIT * layout : 0;
   return <View style={styles.section}>
     <Text style={styles.text}>형태 난이도</Text>
     <View style={styles.choices}>
       {(['평판', '알판', '깊은 굴곡', '루버·간살'] as const).map(shape => <Choice key={shape}
         label={shape + ' ×' + shapeFactors[shape]} selected={(value.shape ?? '평판') === shape} onPress={() => onChange({ ...value, shape })} />)}
     </View>
+    {kitchen && <>
+      <Text style={styles.text}>싱크대 형태</Text>
+      <View style={styles.choices}>
+        {(Object.keys(kitchenLayoutFactors) as KitchenLayout[]).map(layoutName => <Choice key={layoutName}
+          label={layoutName + ' ×' + kitchenLayoutFactors[layoutName]} selected={(value.kitchenLayout ?? '일자') === layoutName}
+          onPress={() => onChange({ ...value, kitchenLayout: layoutName })} />)}
+      </View>
+    </>}
     {quick && part && <View style={styles.row}>
       <Text style={styles.text}>{Math.round(base * factor).toLocaleString('ko-KR')}원/{isLinearReference(part) ? '가로폭 m' : '개·세트'}</Text>
       <TextInput accessibilityLabel={line.subgroupName + ' 기준 수량'} style={styles.input} keyboardType={isLinearReference(part) ? 'decimal-pad' : 'number-pad'}

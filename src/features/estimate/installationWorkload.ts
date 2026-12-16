@@ -1,6 +1,6 @@
 import { LABOR_COST_PER_UNIT } from './installationLabor';
 
-import { referenceWork, referenceParts, isLinearReference, preparationRates, type PreparationDifficulty, filmLossFactors, shapeFactors, type ReferencePart, type ReferenceShape, type FilmPattern } from './referenceEstimate';
+import { referenceWork, referenceParts, isLinearReference, isKitchenReference, kitchenLayoutFactors, preparationRates, type PreparationDifficulty, filmLossFactors, shapeFactors, type KitchenLayout, type ReferencePart, type ReferenceShape, type FilmPattern } from './referenceEstimate';
 
 export type InstallationWorkload = {
   enabled: boolean;
@@ -10,6 +10,8 @@ export type InstallationWorkload = {
   referencePart?: ReferencePart;
   quantity?: string;
   shape?: ReferenceShape;
+  /** 싱크대 배치 형태 (일자·ㄱ자·ㄷ자) */
+  kitchenLayout?: KitchenLayout;
   pattern?: FilmPattern;
   prepUnits?: string;
   preparationDifficulty?: PreparationDifficulty;
@@ -32,8 +34,9 @@ export function estimateInstallationWorkload(areaM2: number, workload?: Installa
     const quantity = readQuantity(workload.quantity, !linear);
     const reference = quantity ? referenceWork(workload.referencePart, quantity) : undefined;
     if (!reference) return undefined;
-    return { minutes: reference.units * shape * WORK_MINUTES_PER_UNIT,
-      cost: Math.round(reference.units * shape * LABOR_COST_PER_UNIT), referenceMaterialM: reference.materialM };
+    const layout = isKitchenReference(workload.referencePart) ? kitchenLayoutFactor(workload.kitchenLayout) : 1;
+    return { minutes: reference.units * shape * layout * WORK_MINUTES_PER_UNIT,
+      cost: Math.round(reference.units * shape * layout * LABOR_COST_PER_UNIT), referenceMaterialM: reference.materialM };
   }
   const sheets = readQuantity(workload.sheets, true);
   const finishingM = readQuantity(workload.finishingM, false);
@@ -41,6 +44,10 @@ export function estimateInstallationWorkload(areaM2: number, workload?: Installa
   if (!sheets || finishingM === undefined || details === undefined) return undefined;
   const minutes = (12 * areaM2 + 4 * sheets + 4 * finishingM + 5 * details) * shape;
   return { minutes, cost: Math.round(minutes / WORK_MINUTES_PER_UNIT * LABOR_COST_PER_UNIT) };
+}
+
+export function kitchenLayoutFactor(layout: KitchenLayout | undefined) {
+  return layout && Object.hasOwn(kitchenLayoutFactors, layout) ? kitchenLayoutFactors[layout] : 1;
 }
 
 export function referencePreparationCost(workload: InstallationWorkload, areaM2: number): number | undefined {
@@ -59,6 +66,7 @@ export function parseInstallationWorkloads(value: unknown): Record<string, Insta
       enabled: row.enabled, sheets: row.sheets, finishingM: row.finishingM, details: row.details,
       referencePart: Object.hasOwn(referenceParts, row.referencePart) ? row.referencePart : undefined,
       shape: Object.hasOwn(shapeFactors, row.shape) ? row.shape : undefined,
+      kitchenLayout: Object.hasOwn(kitchenLayoutFactors, row.kitchenLayout) ? row.kitchenLayout : undefined,
       pattern: Object.hasOwn(filmLossFactors, row.pattern) ? row.pattern : undefined,
       quantity: typeof row.quantity === 'string' ? row.quantity : undefined,
       preparationDifficulty: Object.hasOwn(preparationRates, row.preparationDifficulty) ? row.preparationDifficulty : undefined,

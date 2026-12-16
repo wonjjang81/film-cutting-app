@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_INSTALLATION_PARTS, installationPartOptions, parseInstallationParts } from './installationPartPricing';
+import { DEFAULT_INSTALLATION_PARTS, installationPartOptions, parseInstallationParts, upgradeLegacyPartRate } from './installationPartPricing';
 
 describe('installation part price catalog', () => {
   it('preloads the reference rates and additional installation parts', () => {
     expect(DEFAULT_INSTALLATION_PARTS.map((part) => [part.name, part.costPerM])).toEqual([
       ['책장', 26500], ['화장대', 20000], ['샷시 (내부)', 16500], ['화장실문/문틀', 15000],
-      ['싱크대 하부장', 14500], ['냉장고장', 14000], ['신발장', 13000], ['방문/문틀', 11500],
-      ['싱크대 상부장', 11750], ['붙박이장', 10750], ['아일랜드식탁', 11750],
+      ['싱크대 하부장', 32000], ['냉장고장', 14000], ['신발장', 13000], ['방문/문틀', 11500],
+      ['싱크대 상부장', 36000], ['붙박이장', 10750], ['아일랜드식탁', 11750],
       ['아트월', 15000], ['우물', 12200], ['중문', 17000], ['몰딩', 18000], ['걸레받이', 15000],
       ['등박스', 18000], ['현관문 안쪽', 15000], ['드레스룸', 11500],
     ]);
@@ -25,5 +25,11 @@ describe('installation part price catalog', () => {
     expect(parts).toHaveLength(19);
     expect(parts.find((part) => part.name === '책장')?.costPerM).toBe(30000);
     expect(parts.find((part) => part.name === '책장')?.reference).toContain('25,000~28,000');
+  });
+  it('upgrades kitchen rates saved with the old defaults only', () => {
+    expect(upgradeLegacyPartRate('싱크대 하부장', 14_500)).toBe(32_000);
+    expect(upgradeLegacyPartRate('싱크대 상부장', 11_750)).toBe(36_000);
+    expect(upgradeLegacyPartRate('싱크대 하부장', 20_000)).toBe(20_000);
+    expect(upgradeLegacyPartRate('책장', 14_500)).toBe(14_500);
   });
 });

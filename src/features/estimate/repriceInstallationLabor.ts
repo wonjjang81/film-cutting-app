@@ -1,12 +1,12 @@
 import type { SavedCuttingJob } from '../library/models';
 import { netInstallationAreaM2, type Estimate } from './calculateEstimate';
-import { estimateInstallationWorkload, referencePreparationCost, WORK_MINUTES_PER_UNIT, type InstallationWorkload } from './installationWorkload';
+import { estimateInstallationWorkload, kitchenLayoutFactor, referencePreparationCost, WORK_MINUTES_PER_UNIT, type InstallationWorkload } from './installationWorkload';
 import type { EstimateRateSummary } from './calculateProjectEstimate';
 import { LABOR_COST_PER_UNIT, allocateLaborCost, calculateConfiguredInstallationLabor, installationSubgroupKey, resolveInstallationPart, type InstallationLaborCalculation, type InstallationMode } from './installationLabor';
 
 import type { InstallationPartRate } from './installationPartPricing';
 
-import { referenceAreaLength, referenceParts, referenceWork, recessedCeilingRatePerM2, preparationRates, shapeFactors } from './referenceEstimate';
+import { isKitchenPartName, referenceAreaLength, referenceParts, referenceWork, recessedCeilingRatePerM2, preparationRates, shapeFactors } from './referenceEstimate';
 
 type Source = { job: SavedCuttingJob; estimate: Estimate; rates: EstimateRateSummary };
 export type InstallationLaborLine = {
@@ -40,7 +40,9 @@ export function repriceInstallationLabor(sources: Source[], mode: InstallationMo
     const input = workloads?.[id];
     const preparationCost = input ? referencePreparationCost(input, installationAreaM2) : 0;
     const preparationRate = input?.enabled && input.prepUnits?.trim() ? undefined : preparationRates[input?.preparationDifficulty ?? '없음'];
-    const factor = input?.shape ? shapeFactors[input.shape] : 1;
+    // 원단 길이 기준 싱크대 단가에는 배치 형태(ㄱ자·ㄷ자) 배율도 곱한다. 기준 수량(가로폭) 방식은 작업량 계산에서 반영.
+    const layoutFactor = !input?.enabled && isKitchenPartName(part) ? kitchenLayoutFactor(input?.kitchenLayout) : 1;
+    const factor = (input?.shape ? shapeFactors[input.shape] : 1) * layoutFactor;
     const referenceWorkload = input?.enabled && preparationCost !== undefined ? estimateInstallationWorkload(installationAreaM2, input) : undefined;
     const savedRate = job.installationPart?.trim() === part ? job.constructionCostPerM : undefined;
     const standardMiddleDoor = !input?.enabled && installationLength && part === '중문' && savedRate === undefined
@@ -55,7 +57,7 @@ export function repriceInstallationLabor(sources: Source[], mode: InstallationMo
       ...baseCalculation, costPerM: baseCalculation.costPerM * factor, unitsPerM: baseCalculation.unitsPerM * factor,
       allocatedUnits: baseCalculation.allocatedUnits * factor, billedUnits: baseCalculation.billedUnits * factor,
       constructionCost: Math.floor(baseCalculation.allocatedUnits * factor * LABOR_COST_PER_UNIT + 1e-7),
-      formula: baseCalculation.formula + ' × 형태 ' + factor,
+      formula: baseCalculation.formula + (layoutFactor !== 1 ? ` × 형태 ${factor / layoutFactor} × 싱크대 ${input?.kitchenLayout} ${layoutFactor}` : ' × 형태 ' + factor),
     } : baseCalculation;
     if (work || calculation) {
       // Allocate integer KRW with largest remainders so every subgroup/roll total reconciles.
