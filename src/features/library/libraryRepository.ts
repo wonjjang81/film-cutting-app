@@ -1,3 +1,4 @@
+import { upgradeLegacyPartRate } from '../estimate/installationPartPricing';
 import { parseProjectCutSettings, type ProjectCutSettings } from './projectCutSettings';
 import {
   type FilmPreset,
@@ -295,7 +296,7 @@ function validateJob(value: unknown): SavedCuttingJob | undefined {
     ...(value.constructionCostPerM2 === undefined ? {} : { constructionCostPerM2: value.constructionCostPerM2 }),
     ...(value.diagramShapeKey === undefined ? {} : { diagramShapeKey: value.diagramShapeKey as string }),
     ...(value.installationPart === undefined ? {} : { installationPart: value.installationPart.trim() }),
-    ...(value.constructionCostPerM === undefined ? {} : { constructionCostPerM: value.constructionCostPerM }),
+    ...(value.constructionCostPerM === undefined ? {} : { constructionCostPerM: upgradeLegacyPartRate(value.installationPart as string | undefined, value.constructionCostPerM) }),
     remnantIds: [...value.remnantIds], remnantSummary: remnantSummary as SavedRemnantSummary[], result,
     ...(value.isCuttingComplete === undefined ? {} : { isCuttingComplete: value.isCuttingComplete }),
     ...(cuttingCompletedAt === undefined ? {} : { cuttingCompletedAt }),

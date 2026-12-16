@@ -46,3 +46,10 @@ export function installationPartOptions(custom: readonly InstallationPartRate[])
   custom.forEach((part) => parts.set(part.name, { ...parts.get(part.name), ...part }));
   return [...parts.values()];
 }
+
+/** 예전 기본 단가로 저장된 부위 단가 → 현재 기본 단가 (직접 바꾼 값은 그대로) */
+const LEGACY_DEFAULT_COST_PER_M: Readonly<Record<string, number>> = { '싱크대 하부장': 14_500, '싱크대 상부장': 11_750 };
+export function upgradeLegacyPartRate(part: string | undefined, costPerM: number | undefined): number | undefined {
+  if (!part || costPerM === undefined || LEGACY_DEFAULT_COST_PER_M[part.trim()] !== costPerM) return costPerM;
+  return DEFAULT_INSTALLATION_PARTS.find((item) => item.name === part.trim())?.costPerM ?? costPerM;
+}

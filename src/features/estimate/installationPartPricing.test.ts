@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_INSTALLATION_PARTS, installationPartOptions, parseInstallationParts } from './installationPartPricing';
+import { DEFAULT_INSTALLATION_PARTS, installationPartOptions, parseInstallationParts, upgradeLegacyPartRate } from './installationPartPricing';
 
 describe('installation part price catalog', () => {
   it('preloads the reference rates and additional installation parts', () => {
@@ -25,5 +25,11 @@ describe('installation part price catalog', () => {
     expect(parts).toHaveLength(19);
     expect(parts.find((part) => part.name === '책장')?.costPerM).toBe(30000);
     expect(parts.find((part) => part.name === '책장')?.reference).toContain('25,000~28,000');
+  });
+  it('upgrades kitchen rates saved with the old defaults only', () => {
+    expect(upgradeLegacyPartRate('싱크대 하부장', 14_500)).toBe(32_000);
+    expect(upgradeLegacyPartRate('싱크대 상부장', 11_750)).toBe(36_000);
+    expect(upgradeLegacyPartRate('싱크대 하부장', 20_000)).toBe(20_000);
+    expect(upgradeLegacyPartRate('책장', 14_500)).toBe(14_500);
   });
 });
