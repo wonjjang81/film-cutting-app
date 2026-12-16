@@ -7,11 +7,13 @@ export const DEFAULT_INSTALLATION_PARTS: readonly InstallationPartRate[] = [
   { name: '화장대', costPerM: 20_000, reference: '상 · 전체 18,000~22,000원/m · 단독 70,000원/m 이상' },
   { name: '샷시 (내부)', costPerM: 16_500, reference: '상 · 전체 15,000~18,000원/m · 단독 25,000~30,000원/m · 실리콘 재코킹 비용 별도' },
   { name: '화장실문/문틀', costPerM: 15_000, reference: '중상 · 전체 14,000~16,000원/m · 단독 20,000~25,000원/m' },
-  { name: '싱크대 하부장', costPerM: 14_500, reference: '중 · 전체 14,000~15,000원/m · 단독 40,000원/m 이상' },
+  // 싱크대: 일자 2.5m 상·하부장(민자) 1일 시공 = 1품 → 원단 약 6.25m(하부 1.4m·상부 1.1m/가로m)당 1품 ≈ 40,000원/m.
+  // 전체 공사와 병행하면 이동·준비가 겹치므로 단독 대비 80%로 잡는다.
+  { name: '싱크대 하부장', costPerM: 32_000, reference: '전체 32,000원/m (단독 대비 80%) · 단독 40,000원/m 이상 · ㄱ자 ×1.15 · ㄷ자 ×1.3' },
   { name: '냉장고장', costPerM: 14_000, reference: '중 · 전체 13,000~15,000원/m · 단독 18,000~20,000원/m' },
   { name: '신발장', costPerM: 13_000, reference: '중하 · 전체 12,000~14,000원/m · 단독 35,000원/m 이상' },
   { name: '방문/문틀', costPerM: 11_500, reference: '하 · 전체 11,000~12,000원/m · 단독 20,000원/m 이상' },
-  { name: '싱크대 상부장', costPerM: 11_750, reference: '하 · 전체 11,000~12,500원/m · 단독 45,000원/m 이상' },
+  { name: '싱크대 상부장', costPerM: 36_000, reference: '전체 36,000원/m (단독 대비 80%) · 단독 45,000원/m 이상 · ㄱ자 ×1.15 · ㄷ자 ×1.3' },
   { name: '붙박이장', costPerM: 10_750, reference: '하 · 전체 10,000~11,500원/m · 단독 40,000원/m 이상' },
   { name: '아일랜드식탁', costPerM: 11_750, reference: '하 · 전체 11,000~12,500원/m · 단독 60,000원/m 이상' },
   { name: '아트월', costPerM: 15_000, reference: NEW_RATE_NOTE },

@@ -16,6 +16,11 @@ describe('average installation labor', () => {
     expect(calculateInstallationLabor('드레스룸', 1.67, 'standalone')?.unavailable).toBe(true);
     expect(calculateInstallationLabor('드레스룸', 1.67, 'whole')?.unavailable).toBe(false);
   });
+  it('applies the standalone kitchen minimum per film metre only in standalone mode', () => {
+    expect(calculateInstallationLabor('싱크대 하부장', 3, 'whole')).toMatchObject({ constructionCost: 96000, costPerM: 32000 });
+    expect(calculateInstallationLabor('싱크대 하부장', 3, 'standalone')).toMatchObject({ constructionCost: 120000, costPerM: 40000 });
+    expect(calculateInstallationLabor('싱크대 상부장', 2, 'standalone')?.constructionCost).toBe(90000);
+  });
   it('keeps single-value upper-only units and permits explicit custom rates', () => {
     expect(calculateInstallationLabor('붙박이장', 4.49, 'whole')?.constructionCost).toBe(50000);
     expect(calculateInstallationLabor('직접 입력', 2, 'whole', 10000)?.constructionCost).toBe(20000);

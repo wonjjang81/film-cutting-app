@@ -65,16 +65,21 @@ describe('calculateProjectEstimate', () => {
 
   it('prices individual door and kitchen units, sets and difficulty without changing film cost', () => {
     const source = { ...job('part', 7_000), groupId: 'g1', subgroupName: '대상' };
-    const price = (referencePart: 'doorLeaf' | 'doorFrame' | 'door' | 'kitchenUpper' | 'kitchenLower' | 'kitchen', quantity: string) =>
+    const price = (referencePart: 'doorLeaf' | 'doorFrame' | 'door' | 'kitchenUpper' | 'kitchenLower' | 'kitchen', quantity: string, kitchenLayout?: '일자' | 'ㄱ자' | 'ㄷ자') =>
       calculateProjectEstimate([source], 9_000, 15_000, 0, [], { installationMode: 'whole',
-        installationWorkloads: { 'g1::대상': { enabled: true, referencePart, quantity, shape: '알판', sheets: '', finishingM: '', details: '' } },
+        installationWorkloads: { 'g1::대상': { enabled: true, referencePart, quantity, shape: '알판', kitchenLayout, sheets: '', finishingM: '', details: '' } },
       });
     expect(price('doorLeaf', '1').constructionCost).toBe(93_750);
     expect(price('doorFrame', '1').constructionCost).toBe(62_500);
     expect(price('door', '1').constructionCost).toBe(156_250);
-    expect(price('kitchenUpper', '2.5').constructionCost).toBe(46_875);
-    expect(price('kitchenLower', '2.5').constructionCost).toBe(70_313);
-    expect(price('kitchen', '2.5').constructionCost).toBe(117_188);
+    // 일자 2.5m 상·하부장 = 1품 기준(0.4품/m), 알판 ×1.25
+    expect(price('kitchenUpper', '2.5').constructionCost).toBe(140_625);
+    expect(price('kitchenLower', '2.5').constructionCost).toBe(171_875);
+    expect(price('kitchen', '2.5').constructionCost).toBe(312_500);
+    expect(price('kitchen', '2.5', '일자').constructionCost).toBe(312_500);
+    expect(price('kitchen', '2.5', 'ㄱ자').constructionCost).toBe(359_375);
+    expect(price('kitchen', '2.5', 'ㄷ자').constructionCost).toBe(406_250);
+    expect(price('door', '1', 'ㄷ자').constructionCost).toBe(156_250); // 싱크대가 아니면 배치 배율 없음
     expect(price('kitchen', '2.5').materialCost).toBe(63_000);
   });
 
